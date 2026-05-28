@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitFácil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --surface3: #232840;
+    --border: #2a3050;
+    --accent: #4f8ef7;
+    --accent2: #7c5af7;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --text: #e8eaf0;
+    --text2: #8892b0;
+    --text3: #4a5578;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Layout ── */
+  #app { display:flex; height:100vh; }
+  #sidebar {
+    width: 260px; min-width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display:flex; flex-direction:column;
+    padding: 0;
+    overflow: hidden;
+  }
+  #main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  #topbar {
+    height: 60px; min-height:60px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display:flex; align-items:center; padding: 0 24px; gap:12px;
+  }
+  #content { flex:1; overflow-y:auto; padding:24px; }
+
+  /* ── Sidebar logo ── */
+  .sidebar-logo {
+    padding: 22px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-text {
+    font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .logo-sub { font-size: 11px; color: var(--text3); margin-top:2px; letter-spacing:1px; text-transform:uppercase; }
+
+  /* ── Project selector ── */
+  .project-selector {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .project-select {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    display: flex;
+    align-items: center;
+    transition: .15s;
+  }
+  .project-select:hover { border-color: var(--accent); background: var(--surface3); }
+  .project-select:focus { outline: none; border-color: var(--accent); }
+
+  /* ── Sidebar nav ── */
+  .nav-section { padding: 16px 12px 8px; }
+  .nav-label { font-size: 10px; color: var(--text3); text-transform:uppercase; letter-spacing:1.5px; padding: 0 8px; margin-bottom:6px; }
+  .nav-btn {
+    display:flex; align-items:center; gap:10px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    cursor:pointer; transition: all .15s;
+    font-size:14px; font-weight:500; color: var(--text2);
+    border:none; background:none; width:100%; text-align:left;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--surface3); color: var(--accent); }
+  .nav-btn .icon { font-size:18px; width:22px; text-align:center; }
+
+  /* ── Sidebar project info ── */
+  .sidebar-project {
+    margin: 0 12px 12px; padding: 12px;
+    background: var(--surface2); border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .proj-name { font-size:13px; font-weight:600; color: var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .proj-branch { font-size:11px; color: var(--accent); margin-top:3px; font-family: 'JetBrains Mono', monospace; }
+  .proj-changes { font-size:11px; color: var(--yellow); margin-top:2px; }
+
+  .sidebar-bottom {
+    margin-top: auto; padding: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .user-pill {
+    display:flex; align-items:center; gap:10px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--surface2);
+  }
+  .user-avatar {
+    width:32px; height:32px; border-radius:50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:700; color:#fff; flex-shrink:0;
+  }
+  .user-name { font-size:13px; font-weight:600; }
+  .user-status { font-size:11px; color: var(--text3); }
+  .logout-btn {
+    margin-top:8px; width:100%; padding:8px;
+    border:1px solid var(--border); border-radius:var(--radius-sm);
+    background:none; color:var(--text3); font-size:12px; cursor:pointer;
+    font-family: 'Outfit', sans-serif; transition:.15s;
+  }
+  .logout-btn:hover { color:var(--red); border-color:var(--red); }
+
+  /* ── Topbar ── */
+  .topbar-title { font-size:17px; font-weight:700; }
+  .topbar-sub { font-size:12px; color: var(--text2); }
+  .topbar-actions { margin-left:auto; display:flex; gap:8px; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 10px 18px; border-radius: var(--radius-sm);
+    font-size:14px; font-weight:600; cursor:pointer;
+    font-family: 'Outfit', sans-serif;
+    border: none; transition: all .15s; display:inline-flex; align-items:center; gap:7px;
+  }
+  .btn-primary { background: var(--accent); color:#fff; }
+  .btn-primary:hover { background: #3a7de8; }
+  .btn-success { background: var(--green); color: #052e1c; }
+  .btn-success:hover { background: #28c084; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { background: #e55a5a; }
+  .btn-ghost { background: var(--surface2); color:var(--text); border:1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface3); }
+  .btn-sm { padding: 7px 13px; font-size:13px; }
+  .btn-xs { padding:4px 10px; font-size:12px; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom:16px;
+  }
+  .card-title { font-size:15px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+
+  /* ── Inputs ── */
+  .input {
+    width:100%; padding: 10px 14px;
+    background: var(--surface2); border:1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-size:14px; font-family:'Outfit',sans-serif; outline:none;
+    transition: border-color .15s;
+  }
+  .input:focus { border-color: var(--accent); }
+  .input::placeholder { color: var(--text3); }
+  .label { font-size:13px; font-weight:600; color:var(--text2); margin-bottom:6px; display:block; }
+
+  /* ── Panels (views) ── */
+  .view { display:none; }
+  .view.active { display:block; }
+
+  /* ── Login screen ── */
+  #login-screen {
+    position:fixed; inset:0;
+    background: var(--bg);
+    display:flex; align-items:center; justify-content:center;
+    z-index: 1000;
+    flex-direction:column;
+  }
+  .login-card {
+    background: var(--surface); border:1px solid var(--border);
+    border-radius: 20px; padding: 40px; width: 440px; max-width:96vw;
+  }
+  .login-logo { font-size:32px; font-weight:800; text-align:center; margin-bottom:6px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .login-sub { text-align:center; color:var(--text2); font-size:14px; margin-bottom:28px; }
+  .auth-tabs { display:flex; gap:0; margin-bottom:20px; border:1px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; }
+  .auth-tab {
+    flex:1; padding:10px; text-align:center; cursor:pointer;
+    font-size:13px; font-weight:600; background:none; border:none; color:var(--text2);
+    font-family:'Outfit',sans-serif; transition:.15s;
+  }
+  .auth-tab.active { background:var(--accent); color:#fff; }
+  .form-group { margin-bottom:16px; }
+  .token-help {
+    background: var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:12px; font-size:12px; color:var(--text2); margin-bottom:16px; line-height:1.6;
+  }
+  .token-help a { color:var(--accent); text-decoration:none; }
+  .token-help a:hover { text-decoration:underline; }
+
+  /* ── Toast ── */
+  #toast {
+    position:fixed; bottom:24px; right:24px;
+    padding: 14px 20px; border-radius: var(--radius-sm);
+    font-size:14px; font-weight:500;
+    z-index:9999; opacity:0; transform:translateY(12px);
+    transition: all .25s; pointer-events:none; max-width:380px;
+  }
+  #toast.show { opacity:1; transform:translateY(0); }
+  #toast.ok { background:#1a3a2a; border:1px solid var(--green); color:var(--green); }
+  #toast.err { background:#3a1a1a; border:1px solid var(--red); color:var(--red); }
+  #toast.info { background:#1a2a3a; border:1px solid var(--accent); color:var(--accent); }
+  #toast.warn { background:#2a2000; border:1px solid var(--yellow); color:var(--yellow); }
+
+  /* ── Git status badges ── */
+  .badge {
+    display:inline-flex; align-items:center;
+    padding: 2px 8px; border-radius:20px; font-size:11px; font-weight:600;
+  }
+  .badge-M { background:#2a2000; color:var(--yellow); }
+  .badge-A { background:#002a10; color:var(--green); }
+  .badge-D { background:#2a0000; color:var(--red); }
+  .badge-? { background:#1a1a2a; color:var(--text2); }
+
+  /* ── History ── */
+  .commit-row {
+    display:flex; align-items:flex-start; gap:14px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+    position:relative;
+  }
+  .commit-row:last-child { border-bottom:none; }
+  .commit-dot {
+    width:10px; height:10px; border-radius:50%;
+    background: var(--accent); margin-top:5px; flex-shrink:0;
+    box-shadow: 0 0 0 3px rgba(79,142,247,.2);
+  }
+  .commit-info { flex:1; min-width:0; }
+  .commit-msg { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .commit-meta { font-size:11px; color:var(--text2); margin-top:3px; font-family:'JetBrains Mono',monospace; }
+  .commit-actions { display:flex; gap:6px; flex-shrink:0; }
+  .commit-hash { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text3); }
+
+  /* ── Diff viewer ── */
+  .diff-container {
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+    background:var(--surface2); border-radius:var(--radius-sm);
+    overflow:auto; max-height:500px; padding:14px;
+    white-space:pre-wrap; word-break:break-all; line-height:1.7;
+  }
+  .diff-add { color:var(--green); background:rgba(52,211,153,.07); display:block; }
+  .diff-del { color:var(--red); background:rgba(248,113,113,.07); display:block; }
+  .diff-hunk { color:var(--accent2); display:block; }
+  .diff-file { color:var(--text2); font-weight:600; display:block; margin-top:8px; }
+
+  /* ── Branch list ── */
+  .branch-row {
+    display:flex; align-items:center; gap:12px;
+    padding: 12px; border-radius:var(--radius-sm);
+    border: 1px solid var(--border); margin-bottom:8px;
+    transition: .15s;
+  }
+  .branch-row:hover { border-color: var(--accent); }
+  .branch-row.current { border-color:var(--green); background:rgba(52,211,153,.05); }
+  .branch-name { font-family:'JetBrains Mono',monospace; font-size:13px; flex:1; }
+  .branch-tag { font-size:11px; color:var(--green); font-weight:600; }
+
+  /* ── File changes ── */
+  .file-row {
+    display:flex; align-items:center; gap:10px;
+    padding:8px 10px; border-radius:var(--radius-sm);
+    font-size:13px; margin-bottom:4px;
+    background: var(--surface2);
+  }
+  .file-path { flex:1; font-family:'JetBrains Mono',monospace; font-size:12px; }
+
+  /* ── Git install banner ── */
+  .git-banner {
+    background: linear-gradient(135deg, #2a1500, #3a2000);
+    border: 1px solid var(--yellow); border-radius:var(--radius);
+    padding:20px; margin-bottom:20px; display:flex; align-items:center; gap:16px;
+  }
+  .git-banner-icon { font-size:32px; }
+  .git-banner-text h3 { color:var(--yellow); margin-bottom:4px; }
+  .git-banner-text p { font-size:13px; color:var(--text2); }
+
+  /* ── Warning banner ── */
+  .warning-banner {
+    background: linear-gradient(135deg, #2a2000, #3a2a00);
+    border: 1px solid var(--yellow);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .warning-banner-icon { font-size: 24px; }
+  .warning-banner-text { flex: 1; }
+  .warning-banner-text h3 { color: var(--yellow); margin-bottom: 2px; font-size: 14px; }
+  .warning-banner-text p { color: var(--text2); font-size: 13px; }
+
+  /* ── Conflict banner ── */
+  .conflict-banner {
+    background: linear-gradient(135deg, #3a1a1a, #2a1a00);
+    border: 1px solid var(--red);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .conflict-banner h3 { color: var(--red); margin-bottom: 8px; }
+  .conflict-details {
+    background: var(--surface2);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  /* ── Grid ── */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media(max-width:700px){ .grid-2{ grid-template-columns:1fr; } }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.7);
+    display:none; align-items:center; justify-content:center; z-index:500;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:28px; width:500px; max-width:96vw;
+  }
+  .modal-title { font-size:17px; font-weight:700; margin-bottom:16px; }
+  .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; }
+
+  /* ── Rollback warning ── */
+  .rollback-warning {
+    background:#2a1a00; border:1px solid var(--yellow);
+    border-radius:var(--radius-sm); padding:12px; font-size:13px;
+    color:var(--yellow); margin-bottom:14px;
+  }
+
+  /* ── Loading spinner ── */
+  .spinner {
+    width:18px; height:18px; border:2px solid rgba(255,255,255,.2);
+    border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite;
+    display:inline-block;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* ── Empty state ── */
+  .empty { text-align:center; padding:48px; color:var(--text3); }
+  .empty-icon { font-size:48px; margin-bottom:12px; }
+  .empty h3 { font-size:16px; color:var(--text2); margin-bottom:6px; }
+
+  /* ── Repo picker ── */
+  .repo-card {
+    padding:14px; border:1px solid var(--border); border-radius:var(--radius-sm);
+    cursor:pointer; transition:.15s; margin-bottom:8px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .repo-card:hover { border-color:var(--accent); background:var(--surface2); }
+  .repo-card-name { font-size:14px; font-weight:600; }
+  .repo-card-desc { font-size:12px; color:var(--text2); margin-top:2px; }
+  .repo-card-meta { font-size:11px; color:var(--text3); margin-top:3px; }
+
+  .separator { border:none; border-top:1px solid var(--border); margin:20px 0; }
+  .section-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--text3); margin-bottom:12px; }
+
+  .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .dot-green { background:var(--green); }
+  .dot-red { background:var(--red); }
+  .dot-yellow { background:var(--yellow); }
+
+  /* ── Commit list (para traer cambios) ── */
+  .change-commit {
+    padding: 10px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    font-size: 13px;
+    border-left: 3px solid var(--accent);
+  }
+  .change-commit-hash {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .change-commit-msg { color: var(--text); margin-top: 3px; }
+
+  /* ── Projects list dropdown ── */
+  .projects-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 12px;
+    right: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    max-height: 400px;
+    overflow-y: auto;
+    z-index: 100;
+    margin-top: 4px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .projects-dropdown-item {
+    padding: 12px;
+    border-bottom: 1px solid rgba(42,48,80,0.5);
+    cursor: pointer;
+    transition: .15s;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .projects-dropdown-item:last-child { border-bottom: none; }
+  .projects-dropdown-item:hover { background: var(--surface3); }
+  .projects-dropdown-item.current {
+    background: rgba(79, 142, 247, 0.15);
+    color: var(--accent);
+    border-left: 3px solid var(--accent);
+    padding-left: 9px;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">🚀 GitFácil</div>
+    <div class="login-sub">Tu GitHub, sin complicaciones</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="setAuthTab('token')">🔑 Token (recomendado)</button>
+      <button class="auth-tab" onclick="setAuthTab('password')">🔐 Contraseña</button>
+    </div>
+
+    <div id="tab-token">
+      <div class="token-help">
+        <strong>¿Cómo obtengo un Token?</strong><br>
+        1. Andá a <a href="https://github.com/settings/tokens/new" target="_blank">github.com/settings/tokens/new</a><br>
+        2. Poné cualquier nombre (ej: "GitFacil")<br>
+        3. Seleccioná <strong>repo</strong> en los permisos<br>
+        4. Hacé click en <strong>Generate token</strong> y copialo acá
+      </div>
+      <div class="form-group">
+        <label class="label">Usuario de GitHub</label>
+        <input class="input" id="l-user-token" placeholder="tu_usuario_github">
+      </div>
+      <div class="form-group">
+        <label class="label">Token de acceso</label>
+        <input class="input" id="l-token" type="password" placeholder="ghp_xxxxxxxxxxxxx">
+      </div>
+    </div>
+
+    <div id="tab-password" style="display:none">
+      <div class="form-group">
+        <label class="label">Usuario de GitHub</label>
+        <input class="input" id="l-user-pw" placeholder="tu_usuario_github">
+      </div>
+      <div class="form-group">
+        <label class="label">Contraseña / Token personal</label>
+        <input class="input" id="l-password" type="password" placeholder="Tu contraseña de GitHub">
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:4px;" onclick="doLogin()">
+      Iniciar sesión en GitHub
+    </button>
+    <button class="btn btn-ghost" style="width:100%; justify-content:center; margin-top:10px; font-size:13px;" onclick="skipLogin()">
+      Usar solo de forma local (sin GitHub)
+    </button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">🚀 GitFácil</div>
+      <div class="logo-sub">Control de versiones</div>
+    </div>
+
+    <!-- Project selector -->
+    <div class="project-selector" id="project-selector-box" style="display:none; position:relative">
+      <button class="project-select" id="project-btn" onclick="toggleProjectsList()">
+        <span id="project-btn-text">📂 Cargar proyecto...</span>
+        <span style="margin-left:auto">▼</span>
+      </button>
+      <div class="projects-dropdown" id="projects-dropdown" style="display:none"></div>
+    </div>
+
+    <div style="flex:1; overflow-y:auto; padding-bottom:8px;">
+      <div class="nav-section">
+        <div class="nav-label">Principal</div>
+        <button class="nav-btn active" data-view="inicio" onclick="showView('inicio', this)">
+          <span class="icon">🏠</span> Inicio
+        </button>
+        <button class="nav-btn" data-view="guardar" onclick="showView('guardar', this)">
+          <span class="icon">💾</span> Guardar cambios
+        </button>
+        <button class="nav-btn" data-view="traer" onclick="showView('traer', this)">
+          <span class="icon">📥</span> Traer cambios
+        </button>
+        <button class="nav-btn" data-view="historial" onclick="showView('historial', this)">
+          <span class="icon">🕐</span> Historial
+        </button>
+        <button class="nav-btn" data-view="ramas" onclick="showView('ramas', this)">
+          <span class="icon">🌿</span> Ramas
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Proyectos</div>
+        <button class="nav-btn" data-view="sincronizar" onclick="showView('sincronizar', this)">
+          <span class="icon">🔗</span> Sincronizar
+        </button>
+        <button class="nav-btn" data-view="abrir" onclick="showView('abrir', this)">
+          <span class="icon">📂</span> Abrir proyecto
+        </button>
+        <button class="nav-btn" data-view="clonar" onclick="showView('clonar', this)">
+          <span class="icon">⬇️</span> Bajar de GitHub
+        </button>
+      </div>
+    </div>
+
+    <div id="sidebar-project-box" style="display:none">
+      <div class="sidebar-project">
+        <div class="proj-name" id="sb-proj-name">—</div>
+        <div class="proj-branch" id="sb-proj-branch">📍 main</div>
+        <div class="proj-changes" id="sb-proj-changes"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div id="sb-user" style="display:none">
+        <div class="user-pill">
+          <div class="user-avatar" id="sb-avatar">?</div>
+          <div>
+            <div class="user-name" id="sb-username">—</div>
+            <div class="user-status">Conectado a GitHub ✓</div>
+          </div>
+        </div>
+        <button class="logout-btn" onclick="doLogout()">Cerrar sesión</button>
+      </div>
+      <div id="sb-nouser" style="display:none">
+        <div class="user-pill">
+          <div class="user-avatar">👤</div>
+          <div>
+            <div class="user-name">Sin cuenta</div>
+            <div class="user-status">Solo local</div>
+          </div>
+        </div>
+        <button class="logout-btn" onclick="document.getElementById('login-screen').style.display='flex'">Iniciar sesión</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div id="main">
+    <div id="topbar">
+      <div>
+        <div class="topbar-title" id="tb-title">Inicio</div>
+        <div class="topbar-sub" id="tb-sub">Bienvenido a GitFácil</div>
+      </div>
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </div>
+
+    <div id="content">
+
+      <!-- Git not found banner -->
+      <div id="git-missing-banner" style="display:none" class="git-banner">
+        <div class="git-banner-icon">⚠️</div>
+        <div class="git-banner-text">
+          <h3>Git no está instalado</h3>
+          <p>GitFácil necesita instalar Git para funcionar. Esto es automático y lleva un par de minutos.</p>
+        </div>
+        <button class="btn btn-success" onclick="installGit()">Instalar Git automáticamente</button>
+      </div>
+
+      <!-- ── VIEW: INICIO ── -->
+      <div class="view active" id="view-inicio">
+        <div class="grid-2">
+          <div class="card" onclick="showView('guardar', document.querySelector('[data-view=guardar]'))" style="cursor:pointer">
+            <div class="card-title">💾 Guardar cambios</div>
+            <p style="font-size:13px; color:var(--text2)">Subí tus cambios a GitHub con un solo botón. Sin comandos.</p>
+            <button class="btn btn-success btn-sm" style="margin-top:14px" onclick="event.stopPropagation();showView('guardar', document.querySelector('[data-view=guardar]'))">Ir a guardar →</button>
+          </div>
+          <div class="card" onclick="showView('traer', document.querySelector('[data-view=traer]'))" style="cursor:pointer">
+            <div class="card-title">📥 Traer cambios</div>
+            <p style="font-size:13px; color:var(--text2)">Trae cambios que otros hicieron en GitHub a tu proyecto.</p>
+            <button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="event.stopPropagation();showView('traer', document.querySelector('[data-view=traer]'))">Traer cambios →</button>
+          </div>
+          <div class="card" onclick="showView('historial', document.querySelector('[data-view=historial]'))" style="cursor:pointer">
+            <div class="card-title">🕐 Ver historial</div>
+            <p style="font-size:13px; color:var(--text2)">Mirá todos los cambios anteriores y volvé a cualquier versión que quieras.</p>
+            <button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="event.stopPropagation();showView('historial', document.querySelector('[data-view=historial]'))">Ver historial →</button>
+          </div>
+          <div class="card" onclick="showView('sincronizar', document.querySelector('[data-view=sincronizar]'))" style="cursor:pointer">
+            <div class="card-title">🔗 Sincronizar con GitHub</div>
+            <p style="font-size:13px; color:var(--text2)">Crea un nuevo proyecto local y conectalo con GitHub.</p>
+            <button class="btn btn-ghost btn-sm" style="margin-top:14px" onclick="event.stopPropagation();showView('sincronizar', document.querySelector('[data-view=sincronizar]'))">Sincronizar →</button>
+          </div>
+        </div>
+
+        <div class="card" id="home-project-card">
+          <div class="card-title">📊 Estado del proyecto</div>
+          <div id="home-project-content">
+            <div class="empty">
+              <div class="empty-icon">📂</div>
+              <h3>No hay proyecto abierto</h3>
+              <p style="font-size:13px">Abrí una carpeta o bajá un proyecto de GitHub para empezar.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VIEW: GUARDAR ── -->
+      <div class="view" id="view-guardar">
+        <div class="card">
+          <div class="card-title">📝 Descripción del cambio</div>
+          <textarea class="input" id="commit-msg" rows="3"
+            placeholder="¿Qué cambios hiciste? Ej: 'Agregué el botón de login' o 'Arreglé el bug del menú'"
+            style="resize:vertical; line-height:1.5"></textarea>
+          <p style="font-size:12px; color:var(--text3); margin-top:6px">
+            Si dejás esto vacío, se guardará con la fecha y hora actual.
+          </p>
+        </div>
+
+        <div class="card" id="changed-files-card">
+          <div class="card-title">📄 Archivos con cambios</div>
+          <div id="changed-files-list">
+            <div class="empty">
+              <div class="empty-icon">✅</div>
+              <h3>No hay cambios pendientes</h3>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-success" onclick="saveChanges()" id="save-btn">
+            💾 Guardar y subir a GitHub
+          </button>
+          <button class="btn btn-ghost" onclick="showView('traer', document.querySelector('[data-view=traer]'))">
+            📥 Traer cambios antes de guardar
+          </button>
+        </div>
+      </div>
+
+      <!-- ── VIEW: TRAER CAMBIOS ── -->
+      <div class="view" id="view-traer">
+        <div class="card">
+          <div class="card-title" style="justify-content:space-between">
+            📥 Traer cambios desde GitHub
+            <button class="btn btn-ghost btn-sm" onclick="checkPullChanges()">🔄 Verificar</button>
+          </div>
+          <p style="font-size:13px; color:var(--text2); margin-bottom:16px">
+            Aquí podés ver si hay cambios nuevos que otros usuarios subieron a GitHub.
+          </p>
+          <div id="pull-status">
+            <div class="empty"><div class="spinner"></div></div>
+          </div>
+        </div>
+
+        <div id="conflict-card" style="display:none">
+          <div class="conflict-banner">
+            <h3>⚠️ Conflictos detectados</h3>
+            <p style="color: var(--text2); margin-bottom: 12px;">Hay conflictos entre tus cambios y los cambios en GitHub. Necesitás resolverlos manualmente:</p>
+            <div class="conflict-details" id="conflict-details"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VIEW: HISTORIAL ── -->
+      <div class="view" id="view-historial">
+        <div class="card">
+          <div class="card-title" style="justify-content:space-between">
+            🕐 Historial de versiones
+            <button class="btn btn-ghost btn-sm" onclick="loadHistory()">🔄 Actualizar</button>
+          </div>
+          <div id="history-list">
+            <div class="empty"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VIEW: RAMAS ── -->
+      <div class="view" id="view-ramas">
+        <div class="card">
+          <div class="card-title" style="justify-content:space-between">
+            🌿 Ramas del proyecto
+            <button class="btn btn-primary btn-sm" onclick="openCreateBranch()">+ Nueva rama</button>
+          </div>
+          <p style="font-size:13px; color:var(--text2); margin-bottom:16px">
+            Las ramas te permiten trabajar en una función nueva sin afectar la versión principal del proyecto.
+          </p>
+          <div id="branches-list">
+            <div class="empty"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VIEW: SINCRONIZAR ── -->
+      <div class="view" id="view-sincronizar">
+        <div class="card">
+          <div class="card-title">🔗 Sincronizar carpeta con GitHub</div>
+          <p style="font-size:13px; color:var(--text2); margin-bottom:16px">
+            Convertí una carpeta de tu computadora en un proyecto Git y conectalo con GitHub.
+          </p>
+
+          <div class="form-group">
+            <label class="label">Ruta de la carpeta que querés sincronizar</label>
+            <input class="input" id="sync-path" placeholder="Ej: C:\Users\Tu Nombre\Desktop\mi-proyecto">
+            <p style="font-size:12px; color:var(--text3); margin-top:6px">
+              💡 Esta carpeta se convertirá en un repositorio Git.
+            </p>
+          </div>
+
+          <div class="separator"></div>
+
+          <div class="form-group">
+            <label class="label">URL del repositorio en GitHub (opcional)</label>
+            <input class="input" id="sync-github-url" placeholder="https://github.com/tu-usuario/tu-proyecto.git">
+            <p style="font-size:12px; color:var(--text3); margin-top:6px">
+              Si dejás esto vacío, el proyecto quedará solo en tu computadora.
+            </p>
+          </div>
+
+          <button class="btn btn-primary" onclick="initAndLink()">
+            🔗 Sincronizar esta carpeta
+          </button>
+        </div>
+      </div>
+
+      <!-- ── VIEW: ABRIR ── -->
+      <div class="view" id="view-abrir">
+        <div class="card">
+          <div class="card-title">📂 Abrir proyecto local</div>
+          <div class="form-group">
+            <label class="label">Ruta de la carpeta del proyecto</label>
+            <input class="input" id="repo-path" placeholder="Ej: C:\Users\Tu Nombre\Desktop\mi-proyecto">
+          </div>
+          <p style="font-size:12px; color:var(--text2); margin-bottom:14px">
+            💡 Tip: Copiá la ruta de la carpeta de tu proyecto (podés arrastrar la carpeta al explorador de archivos y copiar la dirección de la barra de arriba).
+          </p>
+          <button class="btn btn-primary" onclick="openRepo()">📂 Abrir esta carpeta</button>
+        </div>
+
+        <div class="card" id="remote-config-card" style="display:none">
+          <div class="card-title">🔗 Conectar con GitHub (opcional)</div>
+          <p style="font-size:13px; color:var(--text2); margin-bottom:14px">
+            Si este proyecto tiene un repositorio en GitHub, ponés la URL para poder subir tus cambios.
+          </p>
+          <div class="form-group">
+            <label class="label">URL del repositorio en GitHub</label>
+            <input class="input" id="remote-url" placeholder="https://github.com/tu-usuario/tu-proyecto.git">
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="setRemote()">Conectar con GitHub</button>
+        </div>
+      </div>
+
+      <!-- ── VIEW: CLONAR ── -->
+      <div class="view" id="view-clonar">
+        <div id="my-repos-section" style="display:none">
+          <div class="card">
+            <div class="card-title">☁️ Tus proyectos en GitHub</div>
+            <div id="my-repos-list"><div class="empty"><div class="spinner"></div></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⬇️ Bajar proyecto por URL</div>
+          <div class="form-group">
+            <label class="label">URL del repositorio</label>
+            <input class="input" id="clone-url" placeholder="https://github.com/usuario/proyecto.git">
+          </div>
+          <div class="form-group">
+            <label class="label">¿Dónde guardarlo en tu PC?</label>
+            <input class="input" id="clone-dest" placeholder="Ej: C:\Users\Tu Nombre\Desktop\mi-proyecto">
+          </div>
+          <button class="btn btn-primary" onclick="doClone()">⬇️ Bajar proyecto</button>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ROLLBACK MODAL -->
+<div class="modal-overlay" id="rollback-modal">
+  <div class="modal">
+    <div class="modal-title">🔄 Volver a esta versión</div>
+    <p style="font-size:14px; color:var(--text2); margin-bottom:14px">
+      Commit: <code id="rb-hash" style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent)"></code><br>
+      <span id="rb-msg" style="font-weight:600"></span>
+    </p>
+    <div class="rollback-warning">
+      ⚠️ <strong>Elegí cómo restaurar:</strong>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+      <label style="display:flex; gap:12px; align-items:flex-start; cursor:pointer; padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+        <input type="radio" name="rb-mode" value="safe" checked style="margin-top:3px; accent-color:var(--accent)">
+        <div>
+          <div style="font-weight:600; font-size:14px;">✅ Restaurar de forma segura (recomendado)</div>
+          <div style="font-size:12px; color:var(--text2); margin-top:3px">Crea una nueva versión con el contenido anterior. Los cambios recientes quedan en el historial.</div>
+        </div>
+      </label>
+      <label style="display:flex; gap:12px; align-items:flex-start; cursor:pointer; padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+        <input type="radio" name="rb-mode" value="hard" style="margin-top:3px; accent-color:var(--red)">
+        <div>
+          <div style="font-weight:600; font-size:14px; color:var(--red)">⚠️ Restaurar completamente (borra lo reciente)</div>
+          <div style="font-size:12px; color:var(--text2); margin-top:3px">Volvés exactamente a esa versión. Los cambios posteriores desaparecen del historial.</div>
+        </div>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('rollback-modal')">Cancelar</button>
+      <button class="btn btn-success" onclick="doRollback()">🔄 Restaurar esta versión</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIFF MODAL -->
+<div class="modal-overlay" id="diff-modal" style="z-index:600">
+  <div class="modal" style="width:700px; max-width:98vw;">
+    <div class="modal-title">🔍 Comparar versiones</div>
+    <div id="diff-stat" style="font-size:13px; color:var(--text2); margin-bottom:12px; font-family:'JetBrains Mono',monospace; white-space:pre-line;"></div>
+    <div class="diff-container" id="diff-content"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('diff-modal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE BRANCH MODAL -->
+<div class="modal-overlay" id="branch-modal">
+  <div class="modal">
+    <div class="modal-title">🌿 Crear nueva rama</div>
+    <p style="font-size:13px; color:var(--text2); margin-bottom:14px">
+      Una rama es una copia del proyecto donde podés experimentar sin afectar la versión principal.
+    </p>
+    <div class="form-group">
+      <label class="label">Nombre de la rama</label>
+      <input class="input" id="new-branch-name" placeholder="Ej: nueva-funcion, arreglo-login, prueba-diseño">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('branch-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="doCreateBranch()">Crear rama</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+let currentRollbackHash = '';
+let currentRollbackMsg = '';
+let appStatus = {};
+
+// ─── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  await refreshStatus();
+  await loadProjectsList();
+}
+
+async function refreshStatus() {
+  const r = await api('/api/status');
+  appStatus = r;
+
+  if (!r.git_available) {
+    document.getElementById('git-missing-banner').style.display = 'flex';
+  } else {
+    document.getElementById('git-missing-banner').style.display = 'none';
+  }
+
+  if (r.logged_in || r.username) {
+    document.getElementById('sb-user').style.display = 'block';
+    document.getElementById('sb-nouser').style.display = 'none';
+    document.getElementById('sb-username').textContent = r.username;
+    document.getElementById('sb-avatar').textContent = (r.username || '?')[0].toUpperCase();
+
+    // Show my repos in clone section
+    document.getElementById('my-repos-section').style.display = 'block';
+    loadMyRepos();
+  } else {
+    document.getElementById('sb-user').style.display = 'none';
+    document.getElementById('sb-nouser').style.display = 'block';
+  }
+
+  if (r.current_repo) {
+    document.getElementById('sidebar-project-box').style.display = 'block';
+    document.getElementById('sb-proj-name').textContent = r.current_repo_name;
+    loadRepoInfo();
+  }
+
+  // Show/hide login
+  if (r.logged_in || localStorage.getItem('skip_login')) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+  }
+}
+
+async function loadProjectsList() {
+  const r = await api('/api/projects');
+  const selectorBox = document.getElementById('project-selector-box');
+  const dropdown = document.getElementById('projects-dropdown');
+
+  if (!r.ok || r.projects.length === 0) {
+    selectorBox.style.display = 'none';
+    return;
+  }
+
+  selectorBox.style.display = 'block';
+  const currentRepo = appStatus.current_repo;
+  const currentName = currentRepo ? currentRepo.split(/[\\/]/).pop() : '';
+
+  // Actualizar botón
+  const btnText = document.getElementById('project-btn-text');
+  if (currentRepo) {
+    btnText.textContent = `📂 ${currentName}`;
+  }
+
+  // Llenar dropdown
+  dropdown.innerHTML = '';
+  r.projects.forEach(p => {
+    const name = p.split(/[\\/]/).pop();
+    const item = document.createElement('div');
+    item.className = 'projects-dropdown-item' + (p === currentRepo ? ' current' : '');
+    item.innerHTML = `<span>📁</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span>`;
+    item.onclick = () => switchProjectFromDropdown(p);
+    dropdown.appendChild(item);
+  });
+}
+
+function toggleProjectsList() {
+  const dropdown = document.getElementById('projects-dropdown');
+  dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+}
+
+async function switchProjectFromDropdown(path) {
+  document.getElementById('projects-dropdown').style.display = 'none';
+
+  // Avisar si hay cambios sin guardar
+  const r = await api('/api/switch_project', 'POST', { path });
+
+  if (r.has_pending_changes) {
+    toast(r.pending_message, 'warn');
+  }
+
+  if (r.ok) {
+    toast(r.msg, 'ok');
+    await refreshStatus();
+    await loadProjectsList();
+    loadRepoInfo();
+  } else {
+    toast(r.msg, 'err');
+  }
+}
+
+async function switchProject() {
+  // Mantener compatibilidad con viejo código si existe
+  switchProjectFromDropdown(document.getElementById('project-select')?.value);
+}
+
+// ─── Auth ──────────────────────────────────────────────────────────────────────
+let authTab = 'token';
+function setAuthTab(tab) {
+  authTab = tab;
+  document.querySelectorAll('.auth-tab').forEach((el,i) => {
+    el.classList.toggle('active', (i===0 && tab==='token') || (i===1 && tab==='password'));
+  });
+  document.getElementById('tab-token').style.display = tab==='token' ? 'block' : 'none';
+  document.getElementById('tab-password').style.display = tab==='password' ? 'block' : 'none';
+}
+
+async function doLogin() {
+  const data = {
+    auth_type: authTab,
+    username: authTab==='token' ? document.getElementById('l-user-token').value
+                                 : document.getElementById('l-user-pw').value,
+    token: document.getElementById('l-token')?.value || '',
+    password: document.getElementById('l-password')?.value || ''
+  };
+  const r = await api('/api/login', 'POST', data);
+  if (r.ok) {
+    toast(r.msg, 'ok');
+    localStorage.removeItem('skip_login');
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    await refreshStatus();
+  } else {
+    toast(r.msg, 'err');
+  }
+}
+
+function skipLogin() {
+  localStorage.setItem('skip_login', '1');
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  refreshStatus();
+}
+
+async function doLogout() {
+  await api('/api/logout', 'POST');
+  localStorage.removeItem('skip_login');
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ─── Navigation ────────────────────────────────────────────────────────────────
+const viewTitles = {
+  inicio: ['Inicio', 'Bienvenido a GitFácil'],
+  guardar: ['💾 Guardar cambios', 'Subí tus cambios a GitHub'],
+  traer: ['📥 Traer cambios', 'Trae cambios nuevos desde GitHub'],
+  historial: ['🕐 Historial de versiones', 'Mirá y restaurá versiones anteriores'],
+  ramas: ['🌿 Ramas', 'Manejá las versiones paralelas de tu proyecto'],
+  sincronizar: ['🔗 Sincronizar con GitHub', 'Convertí una carpeta en un proyecto Git'],
+  abrir: ['📂 Abrir proyecto', 'Abrí una carpeta de tu computadora'],
+  clonar: ['⬇️ Bajar de GitHub', 'Descargá un proyecto desde GitHub'],
+};
+
+function showView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const [title, sub] = viewTitles[name] || [name, ''];
+  document.getElementById('tb-title').textContent = title;
+  document.getElementById('tb-sub').textContent = sub;
+
+  if (name === 'historial') loadHistory();
+  if (name === 'ramas') loadBranches();
+  if (name === 'guardar') loadChangedFiles();
+  if (name === 'traer') checkPullChanges();
+}
+
+// ─── Sincronizar (init + link) ─────────────────────────────────────────────────
+async function initAndLink() {
+  const path = document.getElementById('sync-path').value.trim();
+  const github_url = document.getElementById('sync-github-url').value.trim();
+
+  if (!path) {
+    toast('Ponele una ruta a la carpeta', 'err');
+    return;
+  }
+
+  toast('Sincronizando carpeta...', 'info');
+  const r = await api('/api/init_and_link', 'POST', { path, github_url });
+
+  if (r.ok) {
+    toast(r.msg, 'ok');
+    document.getElementById('sync-path').value = '';
+    document.getElementById('sync-github-url').value = '';
+    await refreshStatus();
+    await loadProjectsList();
+  } else {
+    toast(r.msg, 'err');
+  }
+}
+
+// ─── Repo ops ──────────────────────────────────────────────────────────────────
+async function loadRepoInfo() {
+  const r = await api('/api/repo_info');
+  if (!r.ok) return;
+
+  document.getElementById('sb-proj-branch').textContent = '📍 ' + r.branch;
+  document.getElementById('sb-proj-changes').textContent =
+    r.changed_files.length > 0 ? `⚡ ${r.changed_files.length} archivo(s) con cambios` : '';
+
+  // Home card
+  const card = document.getElementById('home-project-content');
+  card.innerHTML = `
+    <div style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:16px;">
+      <div><div style="font-size:12px;color:var(--text3)">PROYECTO</div><div style="font-size:15px;font-weight:700">${r.name}</div></div>
+      <div><div style="font-size:12px;color:var(--text3)">RAMA ACTUAL</div><div style="font-size:15px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace">${r.branch}</div></div>
+      <div><div style="font-size:12px;color:var(--text3)">CAMBIOS PENDIENTES</div><div style="font-size:15px;font-weight:700;color:${r.changed_files.length > 0 ? 'var(--yellow)' : 'var(--green)'}">${r.changed_files.length === 0 ? '✅ Ninguno' : r.changed_files.length + ' archivo(s)'}</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:6px;">UBICACIÓN</div>
+    <code style="font-size:12px;color:var(--text2);font-family:'JetBrains Mono',monospace">${r.path}</code>
+    ${r.changed_files.length > 0 ? '<button class="btn btn-success btn-sm" style="margin-top:16px" onclick="showView(\'guardar\', document.querySelector(\'[data-view=guardar]\'))">💾 Guardar cambios ahora</button>' : ''}
+  `;
+}
+
+async function loadChangedFiles() {
+  const r = await api('/api/repo_info');
+  const el = document.getElementById('changed-files-list');
+  if (!r.ok || r.changed_files.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><h3>No hay cambios pendientes</h3></div>`;
+    return;
+  }
+  const statusMap = { M:'badge-M', A:'badge-A', D:'badge-D' };
+  const labelMap = { M:'Modificado', A:'Nuevo', D:'Eliminado', '?':'Sin rastrear' };
+  el.innerHTML = r.changed_files.map(f => `
+    <div class="file-row">
+      <span class="badge ${statusMap[f.status]||'badge-?'}">${labelMap[f.status]||f.status}</span>
+      <span class="file-path">${f.file}</span>
+    </div>
+  `).join('');
+}
+
+async function openRepo() {
+  const path = document.getElementById('repo-path').value.trim();
+  const r = await api('/api/open_repo', 'POST', { path });
+  if (r.ok) {
+    toast(r.msg, 'ok');
+    document.getElementById('remote-config-card').style.display = 'block';
+    await refreshStatus();
+    await loadProjectsList();
+  } else {
+    toast(r.msg, 'err');
+  }
+}
+
+async function setRemote() {
+  const url = document.getElementById('remote-url').value.trim();
+  const r = await api('/api/set_remote', 'POST', { url });
+  toast(r.msg, r.ok ? 'ok' : 'err');
+}
+
+async function doClone() {
+  const url = document.getElementById('clone-url').value.trim();
+  const dest = document.getElementById('clone-dest').value.trim();
+  if (!url || !dest) { toast('Completá todos los campos', 'err'); return; }
+  toast('Descargando proyecto... puede tardar un momento ⏳', 'info');
+  const r = await api('/api/clone', 'POST', { url, dest });
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  if (r.ok) {
+    await refreshStatus();
+    await loadProjectsList();
+  }
+}
+
+async function saveChanges() {
+  const msg = document.getElementById('commit-msg').value.trim();
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Guardando...';
+  const r = await api('/api/save_changes', 'POST', { message: msg });
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  btn.disabled = false;
+  btn.innerHTML = '💾 Guardar y subir a GitHub';
+  if (r.ok) {
+    document.getElementById('commit-msg').value = '';
+    loadChangedFiles();
+    loadRepoInfo();
+  }
+}
+
+// ─── Pull (traer cambios) ──────────────────────────────────────────────────────
+async function checkPullChanges() {
+  const el = document.getElementById('pull-status');
+  el.innerHTML = '<div class="empty"><div class="spinner"></div> Verificando cambios...</div>';
+
+  const r = await api('/api/fetch_changes', 'POST');
+
+  if (!r.ok) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><h3>${r.msg}</h3></div>`;
+    return;
+  }
+
+  if (!r.has_changes) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><h3>${r.msg}</h3></div>`;
+    return;
+  }
+
+  // Mostrar cambios para traer
+  let html = `
+    <div style="margin-bottom:16px;">
+      <div style="font-size:14px;font-weight:600;margin-bottom:12px">${r.message}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+  `;
+
+  r.commits.forEach(c => {
+    html += `
+      <div class="change-commit">
+        <div class="change-commit-hash">${c.hash.slice(0,7)}</div>
+        <div class="change-commit-msg">${escHtml(c.message)}</div>
+      </div>
+    `;
+  });
+
+  html += `
+      </div>
+      <button class="btn btn-success" onclick="doPull()">📥 Traer estos cambios</button>
+    </div>
+  `;
+
+  el.innerHTML = html;
+}
+
+async function doPull() {
+  toast('Trayendo cambios desde GitHub...', 'info');
+  const r = await api('/api/pull', 'POST');
+
+  if (r.ok) {
+    toast(r.msg, 'ok');
+    loadRepoInfo();
+    checkPullChanges();
+  } else {
+    if (r.has_conflict) {
+      // Mostrar conflictos
+      document.getElementById('conflict-card').style.display = 'block';
+      document.getElementById('conflict-details').textContent = r.details;
+      toast('⚠️ Hay conflictos. Mirá los detalles abajo.', 'err');
+    } else if (r.needs_save) {
+      toast(r.msg, 'warn');
+    } else {
+      toast(r.msg, 'err');
+    }
+  }
+}
+
+// ─── History ───────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  const el = document.getElementById('history-list');
+  el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  const r = await api('/api/history');
+  if (!r.ok) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><h3>${r.msg}</h3></div>`;
+    return;
+  }
+  el.innerHTML = r.commits.map((c, i) => `
+    <div class="commit-row">
+      <div class="commit-dot" style="${i===0 ? 'background:var(--green)' : ''}"></div>
+      <div class="commit-info">
+        <div class="commit-msg">${escHtml(c.message)}</div>
+        <div class="commit-meta">${c.short} · ${c.date} · ${c.author}
+          ${c.refs ? `<span style="color:var(--accent);margin-left:6px">${c.refs}</span>` : ''}</div>
+      </div>
+      <div class="commit-actions">
+        <button class="btn btn-ghost btn-xs" onclick="showDiff('${c.hash}')">🔍 Ver cambios</button>
+        <button class="btn btn-primary btn-xs" onclick="openRollback('${c.hash}', ${JSON.stringify(c.message)})">🔄 Restaurar</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openRollback(hash, msg) {
+  currentRollbackHash = hash;
+  currentRollbackMsg = msg;
+  document.getElementById('rb-hash').textContent = hash.slice(0,7);
+  document.getElementById('rb-msg').textContent = msg;
+  document.getElementById('rollback-modal').classList.add('open');
+}
+
+async function doRollback() {
+  const mode = document.querySelector('input[name="rb-mode"]:checked').value;
+  closeModal('rollback-modal');
+  toast('Restaurando versión...', 'info');
+  const r = await api('/api/rollback', 'POST', { hash: currentRollbackHash, mode });
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  if (r.ok) { loadHistory(); loadRepoInfo(); }
+}
+
+async function showDiff(hash) {
+  const r = await api(`/api/diff?h1=${hash}^&h2=${hash}`);
+  document.getElementById('diff-stat').textContent = r.stat || 'Sin estadísticas';
+  const content = document.getElementById('diff-content');
+  if (!r.diff) {
+    content.innerHTML = '<span style="color:var(--text3)">Sin diferencias o primer commit.</span>';
+  } else {
+    content.innerHTML = r.diff.split('\n').map(line => {
+      if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff')) return `<span class="diff-file">${escHtml(line)}</span>`;
+      if (line.startsWith('@@')) return `<span class="diff-hunk">${escHtml(line)}</span>`;
+      if (line.startsWith('+')) return `<span class="diff-add">${escHtml(line)}</span>`;
+      if (line.startsWith('-')) return `<span class="diff-del">${escHtml(line)}</span>`;
+      return `<span>${escHtml(line)}</span>`;
+    }).join('');
+  }
+  document.getElementById('diff-modal').classList.add('open');
+}
+
+// ─── Branches ─────────────────────────────────────────────────────────────────
+async function loadBranches() {
+  const el = document.getElementById('branches-list');
+  el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  const r = await api('/api/branches');
+  if (!r.ok || r.branches.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🌿</div><h3>No hay ramas todavía</h3></div>`;
+    return;
+  }
+  el.innerHTML = r.branches.map(b => `
+    <div class="branch-row ${b.current ? 'current' : ''}">
+      <div style="font-size:18px">${b.current ? '✅' : '🌿'}</div>
+      <div class="branch-name">${b.name}</div>
+      ${b.current ? '<span class="branch-tag">ACTUAL</span>' : `<button class="btn btn-ghost btn-xs" onclick="switchBranch('${b.name}')">Cambiar a esta</button>`}
+    </div>
+  `).join('');
+}
+
+function openCreateBranch() {
+  document.getElementById('branch-modal').classList.add('open');
+}
+
+async function doCreateBranch() {
+  const name = document.getElementById('new-branch-name').value.trim();
+  if (!name) { toast('Ponele un nombre a la rama', 'err'); return; }
+  closeModal('branch-modal');
+  const r = await api('/api/create_branch', 'POST', { name });
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  if (r.ok) { loadBranches(); loadRepoInfo(); }
+}
+
+async function switchBranch(name) {
+  const r = await api('/api/switch_branch', 'POST', { name });
+  toast(r.msg, r.ok ? 'ok' : 'err');
+  if (r.ok) { loadBranches(); loadRepoInfo(); }
+}
+
+// ─── My repos ─────────────────────────────────────────────────────────────────
+async function loadMyRepos() {
+  const el = document.getElementById('my-repos-list');
+  const r = await api('/api/my_repos');
+  if (!r.ok) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><h3>${r.msg}</h3></div>`;
+    return;
+  }
+  if (r.repos.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><h3>No tenés repositorios en GitHub</h3></div>`;
+    return;
+  }
+  el.innerHTML = r.repos.map(repo => `
+    <div class="repo-card" onclick="fillClone('${repo.url}')">
+      <div style="font-size:22px">${repo.private ? '🔒' : '📦'}</div>
+      <div>
+        <div class="repo-card-name">${repo.name}</div>
+        ${repo.description ? `<div class="repo-card-desc">${escHtml(repo.description)}</div>` : ''}
+        <div class="repo-card-meta">Actualizado: ${repo.updated} · ${repo.private ? 'Privado' : 'Público'}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function fillClone(url) {
+  document.getElementById('clone-url').value = url;
+  const name = url.split('/').pop().replace('.git', '');
+  document.getElementById('clone-dest').focus();
+  toast('URL cargada. Elegí dónde guardar el proyecto.', 'info');
+}
+
+// ─── Git install ───────────────────────────────────────────────────────────────
+async function installGit() {
+  toast('Descargando Git... esto puede tardar unos minutos ⏳', 'info');
+  const r = await api('/api/install_git', 'POST');
+  toast(r.msg, r.ok ? 'ok' : 'err');
+}
+
+// ─── Helpers ───────────────────────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+let toastTimer;
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.remove('show'); }, 4000);
+}
+
+async function api(url, method='GET', body=null) {
+  try {
+    const opts = { method, headers: {'Content-Type':'application/json'} };
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(url, opts);
+    return await r.json();
+  } catch(e) {
+    return { ok: false, msg: 'Error de conexión: ' + e.message };
+  }
+}
+
+// Click outside modal to close
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// Close projects dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  const selectorBox = document.getElementById('project-selector-box');
+  if (!selectorBox.contains(e.target)) {
+    document.getElementById('projects-dropdown').style.display = 'none';
+  }
+});
+
+// Boot
+init();
+</script>
+</body>
+</html>

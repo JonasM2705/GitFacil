@@ -442,6 +442,31 @@
     border-left: 3px solid var(--accent);
     padding-left: 9px;
   }
+
+  /* ── File checkboxes ── */
+  .file-item {
+    display:flex; align-items:center; gap:12px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--surface2); margin-bottom: 6px;
+    border: 1px solid transparent; transition: all .15s;
+  }
+  .file-item:hover { border-color: var(--border); }
+  .file-item input[type="checkbox"] { width:18px; height:18px; cursor:pointer; accent-color:var(--accent); flex-shrink:0; }
+  .file-item.ignored { opacity:.6; background: rgba(248,113,113,.05); border-color: var(--red); }
+  .file-item.ignored .file-status { color: var(--red); }
+  .file-check-content { flex:1; min-width:0; display:flex; align-items:center; gap:10px; }
+  .file-status { font-size:11px; font-weight:700; flex-shrink:0; padding:2px 8px; border-radius:12px; }
+  .file-status.M { background:#2a2000; color:var(--yellow); }
+  .file-status.A { background:#002a10; color:var(--green); }
+  .file-status.D { background:#2a0000; color:var(--red); }
+  .file-path-full { flex:1; font-family:'JetBrains Mono',monospace; font-size:12px; word-break:break-all; }
+  .file-ignore-btn {
+    background: none; border: none; cursor:pointer; font-size:14px;
+    color: var(--text3); flex-shrink:0; transition: all .15s;
+    padding: 4px 6px; border-radius: 4px;
+  }
+  .file-ignore-btn:hover { background: var(--surface3); color: var(--red); }
+  .file-item.ignored .file-ignore-btn { color: var(--red); }
 </style>
 </head>
 <body>
@@ -653,6 +678,9 @@
 
         <div class="card" id="changed-files-card">
           <div class="card-title">📄 Archivos con cambios</div>
+          <p style="font-size:12px; color:var(--text2); margin-bottom:12px">
+            ✓ = Incluir en el guardado | 🚫 = Ignorar este archivo
+          </p>
           <div id="changed-files-list">
             <div class="empty">
               <div class="empty-icon">✅</div>
@@ -1114,14 +1142,49 @@ async function loadChangedFiles() {
     el.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><h3>No hay cambios pendientes</h3></div>`;
     return;
   }
-  const statusMap = { M:'badge-M', A:'badge-A', D:'badge-D' };
-  const labelMap = { M:'Modificado', A:'Nuevo', D:'Eliminado', '?':'Sin rastrear' };
-  el.innerHTML = r.changed_files.map(f => `
-    <div class="file-row">
-      <span class="badge ${statusMap[f.status]||'badge-?'}">${labelMap[f.status]||f.status}</span>
-      <span class="file-path">${f.file}</span>
-    </div>
-  `).join('');
+
+  // Cargar archivos ignorados
+  const ignoredR = await api('/api/get_ignored_files');
+  const ignored = ignoredR.ok ? ignoredR.ignored : [];
+
+  const statusMap = { M: 'M', A: 'A', D: 'D' };
+  const labelMap = { M: 'Modificado', A: 'Nuevo', D: 'Eliminado', '?': 'Sin rastrear' };
+
+  el.innerHTML = r.changed_files.map((f, idx) => {
+    const isIgnored = ignored.includes(f.file);
+    return `
+      <div class="file-item ${isIgnored ? 'ignored' : ''}" id="file-item-${idx}">
+        <input type="checkbox" class="file-checkbox" data-file="${f.file}"
+               onchange="updateFileSelection('${f.file}', this.checked)"
+               ${!isIgnored ? 'checked' : ''}>
+        <div class="file-check-content">
+          <span class="file-status ${statusMap[f.status] || '?'}">${labelMap[f.status] || f.status}</span>
+          <span class="file-path-full">${escHtml(f.file)}</span>
+        </div>
+        <button class="file-ignore-btn" title="Ignorar/Dejar de ignorar este archivo"
+                onclick="toggleFileIgnore('${f.file}')">${isIgnored ? '👁️' : '🚫'}</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateFileSelection(file, checked) {
+  const item = document.querySelector(`input[data-file="${file}"]`).closest('.file-item');
+  if (checked) {
+    item.classList.remove('unchecked');
+  } else {
+    item.classList.add('unchecked');
+  }
+}
+
+async function toggleFileIgnore(file) {
+  const r = await api('/api/toggle_ignore', 'POST', { file });
+  if (r.ok) {
+    logToConsole(`Archivo ${r.msg}`, 'info', file);
+    loadChangedFiles();
+  } else {
+    toast(r.msg, 'err');
+  }
 }
 
 async function openRepo() {
@@ -1158,10 +1221,28 @@ async function doClone() {
 
 async function saveChanges() {
   const msg = document.getElementById('commit-msg').value.trim();
+
+  // Recolectar solo los archivos checkeados
+  const checkedFiles = [];
+  document.querySelectorAll('.file-checkbox:checked').forEach(cb => {
+    checkedFiles.push(cb.dataset.file);
+  });
+
+  if (checkedFiles.length === 0) {
+    toast('Seleccioná al menos un archivo para guardar', 'err');
+    return;
+  }
+
   const btn = document.getElementById('save-btn');
   btn.disabled = true;
   btn.innerHTML = '<div class="spinner"></div> Guardando...';
-  const r = await api('/api/save_changes', 'POST', { message: msg });
+  logToConsole(`Guardando ${checkedFiles.length} archivo(s)...`, 'info');
+
+  const r = await api('/api/save_changes', 'POST', {
+    message: msg,
+    files_to_add: checkedFiles
+  });
+
   toast(r.msg, r.ok ? 'ok' : 'err');
   btn.disabled = false;
   btn.innerHTML = '💾 Guardar y subir a GitHub';

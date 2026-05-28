@@ -34,6 +34,30 @@ def save_config(data):
         json.dump(data, f, indent=2)
 
 
+def get_ignored_files_path(repo_path):
+    """Ruta del archivo que guarda archivos ignorados por el usuario"""
+    return os.path.join(repo_path, ".gitfacil_ignored")
+
+
+def load_ignored_files(repo_path):
+    """Cargar lista de archivos ignorados para este repo"""
+    ignored_path = get_ignored_files_path(repo_path)
+    if os.path.exists(ignored_path):
+        try:
+            with open(ignored_path, "r") as f:
+                return [line.strip() for line in f if line.strip()]
+        except:
+            pass
+    return []
+
+
+def save_ignored_files(repo_path, ignored_list):
+    """Guardar lista de archivos ignorados para este repo"""
+    ignored_path = get_ignored_files_path(repo_path)
+    with open(ignored_path, "w") as f:
+        f.write("\n".join(ignored_list))
+
+
 def add_project_to_list(path):
     """Agregar un proyecto a la lista guardada"""
     cfg = load_config()
@@ -406,6 +430,8 @@ def repo_info():
 def save_changes():
     data = request.json
     message = data.get("message", "").strip()
+    files_to_add = data.get("files_to_add", [])  # Lista de archivos a agregar
+
     if not message:
         message = f"Guardado el {datetime.now().strftime('%d/%m/%Y a las %H:%M')}"
 
@@ -414,14 +440,18 @@ def save_changes():
     if not path:
         return jsonify({"ok": False, "msg": "No hay proyecto abierto."})
 
+    if not files_to_add:
+        return jsonify({"ok": False, "msg": "Seleccioná al menos un archivo para guardar."})
+
     # Set git identity if not set
     run_git(["config", "user.email", f"{cfg.get('username', 'user')}@gitfacil.app"], cwd=path)
     run_git(["config", "user.name", cfg.get('username', 'GitFacil User')], cwd=path)
 
-    # Add all
-    r = run_git(["add", "-A"], cwd=path)
-    if not r["ok"]:
-        return jsonify({"ok": False, "msg": f"Error al preparar archivos: {r['err']}"})
+    # Add solo los archivos seleccionados
+    for file in files_to_add:
+        r = run_git(["add", file], cwd=path)
+        if not r["ok"]:
+            return jsonify({"ok": False, "msg": f"Error al agregar {file}: {r['err']}"})
 
     # Commit
     r = run_git(["commit", "-m", message], cwd=path)
@@ -446,6 +476,42 @@ def save_changes():
         return jsonify({"ok": True, "msg": "✅ ¡Cambios guardados y subidos a GitHub correctamente!"})
     else:
         return jsonify({"ok": True, "msg": "✅ Cambios guardados localmente (no hay GitHub configurado)."})
+
+
+@app.route("/api/toggle_ignore", methods=["POST"])
+def toggle_ignore():
+    """Ignorar o dejar de ignorar un archivo"""
+    data = request.json
+    file_path = data.get("file", "").strip()
+
+    cfg = load_config()
+    repo_path = cfg.get("current_repo", "")
+    if not repo_path:
+        return jsonify({"ok": False, "msg": "No hay proyecto abierto."})
+
+    ignored = load_ignored_files(repo_path)
+
+    if file_path in ignored:
+        ignored.remove(file_path)
+        action = "deignorado"
+    else:
+        ignored.append(file_path)
+        action = "ignorado"
+
+    save_ignored_files(repo_path, ignored)
+    return jsonify({"ok": True, "msg": f"Archivo {action}.", "ignored": ignored})
+
+
+@app.route("/api/get_ignored_files")
+def get_ignored_files():
+    """Obtener lista de archivos ignorados"""
+    cfg = load_config()
+    repo_path = cfg.get("current_repo", "")
+    if not repo_path:
+        return jsonify({"ok": False, "msg": "No hay proyecto abierto.", "ignored": []})
+
+    ignored = load_ignored_files(repo_path)
+    return jsonify({"ok": True, "ignored": ignored})
 
 
 @app.route("/api/fetch_changes", methods=["POST"])
